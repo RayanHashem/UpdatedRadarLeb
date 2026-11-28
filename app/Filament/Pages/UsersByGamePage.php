@@ -3,7 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Game;
-use App\Models\Scan;
+use App\Models\User;
 use Filament\Pages\Page;
 use Filament\Tables;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -24,13 +24,13 @@ use Illuminate\Database\Eloquent\Builder;
  * navigation properties. Everything else (column set, query builder, empty
  * state, table actions) is shared here.
  *
- * Each row represents a single SCAN (one tap of the SCAN button) for the
- * given prize. The same user appears once per scan they've made on this
- * prize — duplicates are intentional, so admins can audit the exact
- * sequence of "who played, when". The "Played at" column is the scan's
- * own `created_at`. Wallet balance / spent / current game / draw # are
- * pulled from the user record at view time so the row reflects the user's
- * present-day state, not a snapshot.
+ * Each row is ONE PLAYER for the given prize: only non-admin users with at
+ * least one scan in this prize are listed. "Scans", "Radar cash spent"
+ * (sum of `scans.cost`) and "Last played" (latest scan `created_at`) are
+ * aggregated over this prize's scans only, so spending in other prizes
+ * never shows up here. "Radar cash balance" is the user's current wallet
+ * and "Draw #" is the prize's current draw number. The per-scan history
+ * (who played, when) lives on the Scans resource.
  */
 abstract class UsersByGamePage extends Page implements HasTable
 {
@@ -51,85 +51,71 @@ abstract class UsersByGamePage extends Page implements HasTable
 
     public function table(Table $table): Table
     {
-        $gameId = Game::query()
+        $game = Game::query()
             ->where('name', $this->gameName())
-            ->value('id');
+            ->first(['id', 'draw_number']);
 
         // Sentinel value (0) means "no game found by that name" — the query
-        // will return zero rows rather than the full scans list. Avoids
-        // accidentally rendering everything on a typo in gameName().
-        $effectiveGameId = $gameId ?? 0;
+        // returns zero rows rather than every player. Avoids accidentally
+        // rendering everyone on a typo in gameName().
+        $gameId = $game?->id ?? 0;
+        $drawNumber = $game?->draw_number;
 
-        /*
-         * Each row is a scan for THIS prize. The "Current Game" column
-         * therefore reads `game.name` (the scan's own game relation),
-         * not `user.game.name` — `users.game_id` is the user's currently
-         * selected prize slot and the Dashboard clears it back to null
-         * after every successful scan via POST /me/game, which used to
-         * make this column blank intermittently. Reading from the scan
-         * relation eliminates that race entirely: a scan row always has
-         * a `game_id`, so the column is always populated.
-         *
-         * We also eager-load `game` (the scan's prize) and `user` once,
-         * so the table renders without per-row N+1 selects.
-         */
-        $query = Scan::query()
-            ->where('scans.game_id', $effectiveGameId)
-            ->whereHas('user', fn (Builder $q) => $q->excludeAdmins())
-            ->with([
-                'game',
-                'user' => fn ($q) => $q->withSum(
-                    ['walletTransactions as radar_cash_spent' => fn ($qq) => $qq->where('type', 'debit')],
-                    'amount'
-                ),
-            ]);
+        // Every aggregate below is restricted to this prize's scans.
+        $forThisGame = fn (Builder $q) => $q->where('scans.game_id', $gameId);
+
+        $query = User::query()
+            ->excludeAdmins()
+            ->whereHas('scans', $forThisGame)
+            ->withCount(['scans as game_scans_count' => $forThisGame])
+            ->withSum(['scans as game_radar_cash_spent' => $forThisGame], 'cost')
+            ->withMax(['scans as game_last_played_at' => $forThisGame], 'created_at');
 
         return $table
             ->query($query)
             ->columns([
-                Tables\Columns\TextColumn::make('user.id')
+                Tables\Columns\TextColumn::make('id')
                     ->label('ID')
                     ->sortable()
                     ->visibleFrom('md'),
-                Tables\Columns\TextColumn::make('user.name')
+                Tables\Columns\TextColumn::make('name')
                     ->label('Name')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('user.phone_number')
+                Tables\Columns\TextColumn::make('phone_number')
                     ->label('Phone nb')
                     ->searchable()
                     ->sortable()
                     ->visibleFrom('md'),
-                Tables\Columns\TextColumn::make('game.name')
-                    ->label('Current Game')
-                    ->formatStateUsing(fn ($state) => $state ?? '—')
+                Tables\Columns\TextColumn::make('game_scans_count')
+                    ->label('Scans')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('user.wallet_balance')
-                    ->label('Radar cash balance')
-                    ->money('usd')
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('user.radar_cash_spent')
+                Tables\Columns\TextColumn::make('game_radar_cash_spent')
                     ->label('Radar cash spent')
                     ->money('usd')
                     ->default(0)
-                    ->visibleFrom('lg'),
-                Tables\Columns\TextColumn::make('game.draw_number')
-                    ->label('Draw #')
-                    ->formatStateUsing(fn ($state) => $state ?? '')
                     ->sortable()
+                    ->visibleFrom('lg'),
+                Tables\Columns\TextColumn::make('wallet_balance')
+                    ->label('Radar cash balance')
+                    ->money('usd')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('draw_number')
+                    ->label('Draw #')
+                    ->state(fn () => $drawNumber ?? '')
                     ->visibleFrom('md'),
-                Tables\Columns\TextColumn::make('created_at')
-                    ->label('Played at')
+                Tables\Columns\TextColumn::make('game_last_played_at')
+                    ->label('Last played')
                     ->dateTime()
                     ->sortable(),
             ])
             ->filters([])
             ->actions([])
             ->bulkActions([])
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('game_last_played_at', 'desc')
             ->emptyState(view('filament.tables.empty-state-with-headers', [
-                'headings' => ['ID', 'Name', 'Phone nb', 'Current Game', 'Radar cash balance', 'Radar cash spent', 'Draw #', 'Played at'],
-                'message' => 'No scans for this prize yet',
+                'headings' => ['ID', 'Name', 'Phone nb', 'Scans', 'Radar cash spent', 'Radar cash balance', 'Draw #', 'Last played'],
+                'message' => 'No players for this prize yet',
             ]));
     }
 }
