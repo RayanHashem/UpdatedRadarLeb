@@ -16,6 +16,9 @@
  * --------------------------------------------------------------------- */
 .rl-screen {
     position: relative;
+    /* Own stacking context, so rings (z-index -1) sit behind the content
+     * but above this background. */
+    isolation: isolate;
     height: 100svh;
     overflow-x: hidden;
     overflow-y: auto;
@@ -36,7 +39,20 @@
         calc(28px + env(safe-area-inset-bottom, 0px) + var(--rl-keyboard-inset, 0px));
 }
 
-/* Decorative radar ring. Each screen sets its size, centre (top) and colour. */
+/*
+ * Decorative radar ring. Each screen sets its size and colour. Rings go
+ * inside an .rl-ring-anchor that wraps the logo, so they are centred on the
+ * logo's own box at every screen size (safe areas included).
+ */
+.rl-ring-anchor {
+    position: relative;
+}
+
+.rl-ring-anchor > .rl-ring {
+    top: 50%;
+    z-index: -1;
+}
+
 .rl-ring {
     position: absolute;
     left: 50%;
@@ -337,20 +353,20 @@
  * pages around sign-in (Forgot password, Reset password, ...).
  * Same measurements as the Sign in screen.
  * --------------------------------------------------------------------- */
-.rl-hero__ring {
-    top: calc(190px + env(safe-area-inset-top, 0px));
-}
-
 .rl-hero__ring--outer { width: 520px; height: 520px; border-color: var(--rl-color-ring-outer); }
 .rl-hero__ring--mid   { width: 380px; height: 380px; border-color: var(--rl-color-ring-mid); }
 .rl-hero__ring--inner { width: 250px; height: 250px; border-color: var(--rl-color-ring-inner); }
 
 /* 56px = the Sign in design's toggle row + gap above the logo. */
+.rl-hero__logo-anchor {
+    margin-top: 56px;
+}
+
 .rl-hero__logo {
     display: block;
     width: 176px;
     height: 176px;
-    margin: 56px auto 0;
+    margin: 0 auto;
 }
 
 .rl-hero__heading {

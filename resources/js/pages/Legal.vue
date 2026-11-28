@@ -34,12 +34,14 @@ const backLabel = computed(() => props.type === 'credits' ? 'Back to game' : 'Ba
 <template>
     <Head :title="title" />
     <main class="rl-screen">
-        <span class="rl-ring rl-hero__ring rl-hero__ring--outer" aria-hidden="true"></span>
-        <span class="rl-ring rl-hero__ring rl-hero__ring--mid" aria-hidden="true"></span>
-        <span class="rl-ring rl-hero__ring rl-hero__ring--inner" aria-hidden="true"></span>
-
         <div class="rl-screen__column">
-            <img src="/assets/imgs/radarleb-logo.png" class="rl-hero__logo" width="176" height="176" alt="Radar Leb" />
+            <!-- Decorative radar rings, centred on the logo. -->
+            <div class="rl-ring-anchor rl-hero__logo-anchor">
+                <span class="rl-ring rl-hero__ring rl-hero__ring--outer" aria-hidden="true"></span>
+                <span class="rl-ring rl-hero__ring rl-hero__ring--mid" aria-hidden="true"></span>
+                <span class="rl-ring rl-hero__ring rl-hero__ring--inner" aria-hidden="true"></span>
+                <img src="/assets/imgs/radarleb-logo.png" class="rl-hero__logo" width="176" height="176" alt="Radar Leb" />
+            </div>
 
             <div class="rl-hero__heading">
                 <h1 id="legal-title" class="rl-title rl-hero__title">{{ title }}</h1>

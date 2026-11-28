@@ -170,10 +170,6 @@ const submit = () => {
 
 <template>
     <main class="rl-screen">
-        <!-- Decorative radar rings behind the header. -->
-        <span class="rl-ring signup__ring signup__ring--outer" aria-hidden="true"></span>
-        <span class="rl-ring signup__ring signup__ring--inner" aria-hidden="true"></span>
-
         <div class="rl-screen__column">
             <!-- The design's EN/AR toggle (right of this bar) only lives in-game. -->
             <div class="signup__topbar">
@@ -185,7 +181,12 @@ const submit = () => {
             </div>
 
             <div class="signup__header">
-                <img src="/assets/imgs/radarleb-logo.png" class="signup__logo" width="104" height="104" alt="Radar Leb" />
+                <!-- Decorative radar rings, centred on the logo. -->
+                <div class="rl-ring-anchor signup__logo-anchor">
+                    <span class="rl-ring signup__ring--outer" aria-hidden="true"></span>
+                    <span class="rl-ring signup__ring--inner" aria-hidden="true"></span>
+                    <img src="/assets/imgs/radarleb-logo.png" class="signup__logo" width="104" height="104" alt="Radar Leb" />
+                </div>
                 <h1 class="rl-title signup__title">Create your account</h1>
             </div>
 
@@ -406,11 +407,6 @@ const submit = () => {
  * only this screen's layout is here.
  */
 
-/* Ring centre sits 110px from the top of the design frame. */
-.signup__ring {
-    top: calc(110px + env(safe-area-inset-top, 0px));
-}
-
 .signup__ring--outer { width: 360px; height: 360px; border-color: var(--rl-color-ring-outer); }
 .signup__ring--inner { width: 240px; height: 240px; border-color: var(--rl-color-ring-inner); }
 
@@ -442,6 +438,10 @@ const submit = () => {
     align-items: center;
     gap: 16px;
     margin-top: 8px;
+}
+
+.signup__logo-anchor {
+    flex-shrink: 0;
 }
 
 .signup__logo {

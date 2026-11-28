@@ -91,9 +91,11 @@
     --rl-color-dialog-edge:  #26312D;       /* dialog card border         */
     --rl-color-dialog-backdrop: rgba(5, 8, 7, 0.88);
     --rl-color-dialog-text:  #B7C0BB;       /* body copy in popups        */
-    --rl-color-ring-outer:   #16201D;       /* decorative radar rings     */
-    --rl-color-ring-mid:     #18221F;
-    --rl-color-ring-inner:   #1B2522;
+    /* Decorative radar rings around the logo: --rl-color-found (#1FA85A),
+     * fading from inner to outer so they stay subtle. */
+    --rl-color-ring-inner:   rgba(31, 168, 90, 0.24);
+    --rl-color-ring-mid:     rgba(31, 168, 90, 0.15);
+    --rl-color-ring-outer:   rgba(31, 168, 90, 0.08);
     --rl-color-dish-label:   #6F7C76;       /* radar dish "N"             */
     --rl-color-slot-line:    #2F3B37;       /* empty antenna slot border  */
     --rl-color-slot-icon:    #3A4742;       /* empty antenna slot icon    */
