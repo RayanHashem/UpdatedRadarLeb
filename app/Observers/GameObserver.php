@@ -8,7 +8,12 @@ use App\Models\Game;
 /**
  * Side effects of mutating a Game row.
  *
- * Today we only care about one transition: the admin toggling the
+ * created(): every new game gets a Draw row for its starting draw_number,
+ * the same row GamesSeeder creates (status "open", opened_at = now).
+ * Before this, only games that were toggled off→on ever got a Draw, so the
+ * Draws admin page was missing prizes.
+ *
+ * updated(): we care about one transition: the admin toggling the
  * `is_enabled` flag from false → true on the Prizes resource. That toggle
  * represents "this prize is now playable, the current draw is open" — so
  * we stamp `opened_at` on whichever Draw row is the current open one for
@@ -24,6 +29,25 @@ use App\Models\Game;
  */
 class GameObserver
 {
+    public function created(Game $game): void
+    {
+        $drawNumber = (int) ($game->draw_number ?? 1);
+
+        $exists = Draw::query()
+            ->where('game_id', $game->id)
+            ->where('draw_number', $drawNumber)
+            ->exists();
+
+        if (! $exists) {
+            Draw::create([
+                'game_id' => $game->id,
+                'draw_number' => $drawNumber,
+                'status' => 'open',
+                'opened_at' => now(),
+            ]);
+        }
+    }
+
     public function updated(Game $game): void
     {
         if (! $game->wasChanged('is_enabled')) {
