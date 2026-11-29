@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\AdminTime;
 use App\Models\Winner;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -40,6 +41,7 @@ class LatestWinners extends BaseWidget
                 Tables\Columns\TextColumn::make('won_at')
                     ->label('Won At')
                     ->dateTime()
+                    ->timezone(AdminTime::zone())
                     ->default('-'),
             ])
             ->paginated(false);

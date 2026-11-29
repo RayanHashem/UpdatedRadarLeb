@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\AdminTime;
 use App\Filament\Resources\WinnerResource\Pages;
 use App\Models\Winner;
 use Filament\Forms;
@@ -31,6 +32,7 @@ class WinnerResource extends Resource
                 Forms\Components\TextInput::make('draw_number')
                     ->disabled(),
                 Forms\Components\DateTimePicker::make('won_at')
+                    ->timezone(AdminTime::zone())
                     ->disabled(),
             ]);
     }
@@ -56,6 +58,7 @@ class WinnerResource extends Resource
                 Tables\Columns\TextColumn::make('won_at')
                     ->label('Date & Time')
                     ->dateTime('Y-m-d H:i')
+                    ->timezone(AdminTime::zone())
                     ->sortable()
                     ->placeholder('—'),
                 Tables\Columns\TextColumn::make('game.name')

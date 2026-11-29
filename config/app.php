@@ -83,6 +83,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Timezone the admin panel DISPLAYS times in (columns, pickers, "today",
+    | day filters, the 7-day chart). Storage stays UTC ('timezone' above).
+    | The client is in Lebanon: UTC+2 in winter, UTC+3 in summer.
+    */
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Beirut'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

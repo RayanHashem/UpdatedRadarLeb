@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\AdminTime;
 use App\Filament\Resources\WalletTransactionResource\Pages;
 use App\Models\WalletTransaction;
 use Filament\Forms;
@@ -67,6 +68,7 @@ class WalletTransactionResource extends Resource
                     ->visibleFrom('lg'),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
+                    ->timezone(AdminTime::zone())
                     ->sortable(),
             ])
             ->filters([
@@ -82,15 +84,17 @@ class WalletTransactionResource extends Resource
                         Forms\Components\DatePicker::make('from'),
                         Forms\Components\DatePicker::make('until'),
                     ])
+                    // Dates are Lebanon days: from local midnight of "from" up to
+                    // (not including) local midnight after "until", in UTC.
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
                             ->when(
                                 $data['from'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->where('created_at', '>=', AdminTime::startOfDayUtc($date)),
                             )
                             ->when(
                                 $data['until'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('created_at', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->where('created_at', '<', AdminTime::endOfDayUtc($date)),
                             );
                     }),
             ])

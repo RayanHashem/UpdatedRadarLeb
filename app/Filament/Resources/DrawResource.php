@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\AdminTime;
 use App\Filament\Resources\DrawResource\Pages;
 use App\Models\Draw;
 // Draw is referenced inside a column closure for ->getStateUsing() — make
@@ -84,7 +85,7 @@ class DrawResource extends Resource
                             return '—';
                         }
                         try {
-                            return \Carbon\Carbon::parse($state)->format('M j, Y g:i A');
+                            return \Carbon\Carbon::parse($state)->setTimezone(AdminTime::zone())->format('M j, Y g:i A');
                         } catch (\Throwable) {
                             return '—';
                         }
@@ -97,7 +98,7 @@ class DrawResource extends Resource
                             return '—';
                         }
                         try {
-                            return \Carbon\Carbon::parse($state)->format('M j, Y g:i A');
+                            return \Carbon\Carbon::parse($state)->setTimezone(AdminTime::zone())->format('M j, Y g:i A');
                         } catch (\Throwable) {
                             return '—';
                         }

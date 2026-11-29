@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Support\AdminTime;
 use App\Models\Game;
 use App\Models\User;
 use Filament\Pages\Page;
@@ -107,6 +108,7 @@ abstract class UsersByGamePage extends Page implements HasTable
                 Tables\Columns\TextColumn::make('game_last_played_at')
                     ->label('Last played')
                     ->dateTime()
+                    ->timezone(AdminTime::zone())
                     ->sortable(),
             ])
             ->filters([])

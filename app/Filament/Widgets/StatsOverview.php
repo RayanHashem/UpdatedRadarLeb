@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\AdminTime;
 use App\Models\User;
 use App\Models\Scan;
 use App\Models\Game;
@@ -19,26 +20,36 @@ class StatsOverview extends BaseWidget
 
     protected function getStats(): array
     {
-        $today = now()->toDateString();
+        // "Today" is the Lebanon day, queried as its UTC [start, end) range.
+        $today = AdminTime::today();
+        $dayStart = AdminTime::startOfDayUtc($today);
+        $dayEnd = AdminTime::endOfDayUtc($today);
 
-        $stats = Cache::remember("admin_stats_{$today}", 120, function () use ($today) {
+        $stats = Cache::remember('admin_stats_'.$today->toDateString(), 120, function () use ($dayStart, $dayEnd) {
             $totalUsers = User::query()->excludeAdmins()->count();
 
-            $scansToday = Scan::whereDate('created_at', $today)->count();
+            $scansToday = Scan::query()
+                ->where('created_at', '>=', $dayStart)
+                ->where('created_at', '<', $dayEnd)
+                ->count();
 
             /*
              * Single pass over debit rows for revenue (two separate sums scanned the table twice).
              */
-            $dateCol = DB::getDriverName() === 'pgsql' ? 'created_at::date' : 'DATE(created_at)';
             $revenue = WalletTransaction::query()
                 ->where('type', 'debit')
                 ->selectRaw('COALESCE(SUM(amount), 0) as total_revenue')
-                ->selectRaw("COALESCE(SUM(CASE WHEN {$dateCol} = ? THEN amount ELSE 0 END), 0) as today_revenue", [$today])
+                ->selectRaw(
+                    'COALESCE(SUM(CASE WHEN created_at >= ? AND created_at < ? THEN amount ELSE 0 END), 0) as today_revenue',
+                    [$dayStart->format('Y-m-d H:i:s'), $dayEnd->format('Y-m-d H:i:s')]
+                )
                 ->first();
             $totalRevenue = (float) ($revenue->total_revenue ?? 0);
             $todayRevenue = (float) ($revenue->today_revenue ?? 0);
 
-            $popularGameToday = Scan::whereDate('created_at', $today)
+            $popularGameToday = Scan::query()
+                ->where('created_at', '>=', $dayStart)
+                ->where('created_at', '<', $dayEnd)
                 ->select('game_id', DB::raw('count(*) as scan_count'))
                 ->groupBy('game_id')
                 ->orderByDesc('scan_count')

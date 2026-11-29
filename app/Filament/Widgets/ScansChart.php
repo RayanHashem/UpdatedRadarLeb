@@ -2,10 +2,10 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Support\AdminTime;
 use App\Models\Scan;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class ScansChart extends ChartWidget
 {
@@ -17,34 +17,28 @@ class ScansChart extends ChartWidget
 
     protected function getData(): array
     {
-        $cacheKey = 'admin_scans_chart_'.now()->toDateString();
+        // Last 7 Lebanon days, today included. Scans are fetched by their UTC
+        // range and bucketed in PHP by local date, so this works the same on
+        // SQLite and Postgres (weekly volumes are small).
+        $today = AdminTime::today();
+        $firstDay = $today->subDays(6);
 
-        $data = Cache::remember($cacheKey, 120, function () {
-            $dateExpr = DB::getDriverName() === 'pgsql' ? 'created_at::date' : 'DATE(created_at)';
-
+        $counts = Cache::remember('admin_scans_chart_'.$today->toDateString(), 120, function () use ($firstDay, $today) {
             return Scan::query()
-                ->select(DB::raw("{$dateExpr} as date"), DB::raw('count(*) as count'))
-                ->where('created_at', '>=', now()->subDays(7))
-                ->groupBy(DB::raw($dateExpr))
-                ->orderBy('date')
-                ->get();
+                ->where('created_at', '>=', AdminTime::startOfDayUtc($firstDay))
+                ->where('created_at', '<', AdminTime::endOfDayUtc($today))
+                ->toBase()
+                ->pluck('created_at')
+                ->countBy(fn ($createdAt) => AdminTime::localDate((string) $createdAt))
+                ->all();
         });
 
         $labels = [];
         $values = [];
 
-        // Fill in missing days with 0
-        for ($i = 6; $i >= 0; $i--) {
-            $date = now()->subDays($i)->toDateString();
-            $labels[] = now()->subDays($i)->format('M d');
-            $found = $data->first(function ($row) use ($date) {
-                $rowDate = $row->date instanceof \DateTimeInterface
-                    ? $row->date->format('Y-m-d')
-                    : substr((string) $row->date, 0, 10);
-
-                return $rowDate === $date;
-            });
-            $values[] = $found ? $found->count : 0;
+        for ($day = $firstDay; $day->lte($today); $day = $day->addDay()) {
+            $labels[] = $day->format('M d');
+            $values[] = $counts[$day->toDateString()] ?? 0;
         }
 
         return [

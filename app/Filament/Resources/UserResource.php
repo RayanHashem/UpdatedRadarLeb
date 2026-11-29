@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Support\AdminTime;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\User;
 use App\Models\Game;
@@ -108,6 +109,7 @@ class UserResource extends Resource
             Tables\Columns\TextColumn::make('created_at')
                 ->label('Created at')
                 ->dateTime()
+                ->timezone(AdminTime::zone())
                 ->sortable()
                 ->visibleFrom('lg'),
         ];
